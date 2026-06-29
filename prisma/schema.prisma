@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  googleId    String       @unique
+  email       String
+  name        String?
+  image       String?
+  channelId   String?
+  createdAt   DateTime     @default(now())
+  token       OAuthToken?
+  threads     ChatThread[]
+  scores      VideoScore[]
+  competitors Competitor[]
+}
+
+model OAuthToken {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedRefreshToken String
+  scope                 String
+  accessTokenExpiry     DateTime?
+}
+
+model ChatThread {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String        @default("New chat")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id        String     @id @default(cuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role      String // 'user' | 'assistant' | 'system'
+  content   String
+  createdAt DateTime   @default(now())
+}
+
+model VideoScore {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId        String
+  currentScore   Int
+  projectedScore Int
+  suggestionJson String
+  cachedAt       DateTime @default(now())
+
+  @@unique([userId, videoId])
+}
+
+model Competitor {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channelId String
+  title     String
+  thumbnail String?
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, channelId])
+}
