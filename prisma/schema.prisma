@@ -57,6 +57,8 @@ model VideoScore {
   currentScore   Int
   projectedScore Int
   suggestionJson String
+  editedJson     String?
+  savedAt        DateTime?
   cachedAt       DateTime @default(now())
 
   @@unique([userId, videoId])

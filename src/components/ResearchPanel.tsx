@@ -1,12 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { CopyButton } from './CopyButton';
+import { PageHeader } from './PageHeader';
+import { ResearchIcon } from './icons';
 
 type R = { keywords: { phrase: string; interest: string; competition: string }[]; titleIdeas: string[] };
+
 const tone: Record<string, string> = {
-  low: 'bg-red-100 text-red-700',
-  medium: 'bg-amber-100 text-amber-700',
-  high: 'bg-emerald-100 text-emerald-700',
+  low: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  high: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
 };
 
 export function ResearchPanel() {
@@ -31,51 +34,68 @@ export function ResearchPanel() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-1 text-xl font-semibold">Keyword research</h1>
-      <p className="mb-4 text-sm text-slate-500">Estimates are AI-derived, not exact search volume.</p>
-      <div className="flex gap-2">
-        <input
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && go()}
-          placeholder="e.g. beginner drone photography"
-          className="flex-1 rounded-xl border px-4 py-3 outline-none focus:border-brand"
-        />
-        <button onClick={go} disabled={busy} className="rounded-xl bg-brand px-5 font-medium text-white disabled:opacity-50">
-          {busy ? '…' : 'Research'}
-        </button>
-      </div>
-      {err && <p className="mt-4 text-red-600">{err}</p>}
-      {res && (
-        <div className="mt-6 grid gap-6">
-          <div className="rounded-xl bg-white p-5 shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold">Keywords</h3>
-            <ul className="divide-y">
-              {res.keywords.map((k, i) => (
-                <li key={i} className="flex items-center justify-between py-2">
-                  <span className="text-sm">{k.phrase}</span>
-                  <span className="flex gap-2 text-xs">
-                    <span className={`rounded px-2 py-0.5 ${tone[k.interest]}`}>interest: {k.interest}</span>
-                    <span className={`rounded px-2 py-0.5 ${tone[k.competition]}`}>competition: {k.competition}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-xl bg-white p-5 shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold">Title ideas</h3>
-            <ul className="space-y-2">
-              {res.titleIdeas.map((t, i) => (
-                <li key={i} className="flex items-center justify-between gap-2 rounded-lg border p-2">
-                  <span className="text-sm">{t}</span>
-                  <CopyButton text={t} />
-                </li>
-              ))}
-            </ul>
-          </div>
+    <div>
+      <PageHeader title="Keyword Research" subtitle="AI-derived keyword ideas and titles — estimates, not exact search volume." />
+      <div className="mx-auto max-w-5xl px-6 py-6">
+        <div className="flex gap-2">
+          <input
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && go()}
+            placeholder="e.g. beginner drone photography"
+            className="flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg shadow-card outline-none placeholder:text-muted focus:border-brand/50"
+          />
+          <button
+            onClick={go}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 font-semibold text-white shadow-card transition-colors hover:bg-brand-dark disabled:opacity-50"
+          >
+            <ResearchIcon width={16} height={16} />
+            {busy ? 'Researching…' : 'Research'}
+          </button>
         </div>
-      )}
+
+        {err && <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-500">{err}</p>}
+
+        {!res && !busy && (
+          <div className="mt-16 text-center text-muted">
+            <ResearchIcon width={40} height={40} className="mx-auto mb-3 opacity-50" />
+            <p className="text-sm">Enter a topic to discover keywords and title ideas.</p>
+          </div>
+        )}
+
+        {busy && <div className="mt-6 space-y-3"><div className="skeleton h-40 rounded-xl" /><div className="skeleton h-32 rounded-xl" /></div>}
+
+        {res && (
+          <div className="mt-6 grid animate-fade-in gap-6">
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+              <h3 className="mb-3 text-sm font-bold text-fg">Keywords</h3>
+              <ul className="divide-y divide-line">
+                {res.keywords.map((k, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="text-sm font-medium text-fg">{k.phrase}</span>
+                    <span className="flex shrink-0 gap-1.5 text-xs font-medium">
+                      <span className={`rounded-full px-2.5 py-1 ${tone[k.interest]}`}>interest: {k.interest}</span>
+                      <span className={`rounded-full px-2.5 py-1 ${tone[k.competition]}`}>competition: {k.competition}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+              <h3 className="mb-3 text-sm font-bold text-fg">Title ideas</h3>
+              <ul className="space-y-2">
+                {res.titleIdeas.map((t, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface2/40 p-3">
+                    <span className="text-sm text-fg">{t}</span>
+                    <CopyButton text={t} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

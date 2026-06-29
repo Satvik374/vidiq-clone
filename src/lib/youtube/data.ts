@@ -46,3 +46,22 @@ export async function getChannelByQuery(token: string, handleOrUrl: string): Pro
   const c = await yt(token, 'channels', { part: 'snippet,statistics', id });
   return c.items?.[0] ? parseChannelItem(c.items[0]) : null;
 }
+
+/** Return the channels behind the top search results for a topic (channelId + title). */
+export async function findChannelRefsByTopic(
+  token: string,
+  q: string,
+  max = 12,
+): Promise<{ channelId: string; title: string }[]> {
+  const d = await yt(token, 'search', { part: 'snippet', q, type: 'video', maxResults: String(max), order: 'viewCount' });
+  return (d.items ?? [])
+    .map((i: any) => ({ channelId: i.snippet?.channelId as string, title: i.snippet?.channelTitle as string }))
+    .filter((c: { channelId?: string }) => Boolean(c.channelId));
+}
+
+/** Fetch full channel summaries for a list of channel ids (single batched call). */
+export async function getChannelsByIds(token: string, ids: string[]): Promise<ChannelSummary[]> {
+  if (!ids.length) return [];
+  const d = await yt(token, 'channels', { part: 'snippet,statistics', id: ids.slice(0, 50).join(',') });
+  return (d.items ?? []).map(parseChannelItem);
+}

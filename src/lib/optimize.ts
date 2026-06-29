@@ -12,7 +12,7 @@ const SuggestionSchema = z.object({
   reasoning: z.string().default(''),
 });
 
-function toMeta(v: VideoSummary): VideoMetadata {
+export function toMeta(v: VideoSummary): VideoMetadata {
   return {
     videoId: v.videoId,
     title: v.title,
@@ -23,11 +23,9 @@ function toMeta(v: VideoSummary): VideoMetadata {
   };
 }
 
-export async function optimizeVideo(
-  userId: string,
-  v: VideoSummary,
-  force = false,
-): Promise<OptimizeResult & { videoId: string }> {
+export type OptimizePayload = OptimizeResult & { videoId: string; edited: Suggestion | null };
+
+export async function optimizeVideo(userId: string, v: VideoSummary, force = false): Promise<OptimizePayload> {
   const meta = toMeta(v);
   if (!force) {
     const cached = await prisma.videoScore.findUnique({
@@ -35,7 +33,14 @@ export async function optimizeVideo(
     });
     if (cached) {
       const suggestion = JSON.parse(cached.suggestionJson) as Suggestion;
-      return { videoId: v.videoId, current: scoreVideo(meta), suggestion, projected: projectScore(meta, suggestion) };
+      const edited = cached.editedJson ? (JSON.parse(cached.editedJson) as Suggestion) : null;
+      return {
+        videoId: v.videoId,
+        current: scoreVideo(meta),
+        suggestion,
+        projected: projectScore(meta, suggestion),
+        edited,
+      };
     }
   }
   const current = scoreVideo(meta);
@@ -56,5 +61,38 @@ export async function optimizeVideo(
       suggestionJson: JSON.stringify(suggestion),
     },
   });
-  return { videoId: v.videoId, current, suggestion, projected };
+  return { videoId: v.videoId, current, suggestion, projected, edited: null };
+}
+
+/** Persist a user's edited title/description/tags for a video. */
+export async function saveEditedSuggestion(userId: string, v: VideoSummary, edited: Suggestion): Promise<OptimizePayload> {
+  const meta = toMeta(v);
+  const current = scoreVideo(meta);
+  const projected = projectScore(meta, edited);
+  const existing = await prisma.videoScore.findUnique({ where: { userId_videoId: { userId, videoId: v.videoId } } });
+  const suggestionJson = existing?.suggestionJson ?? JSON.stringify(edited);
+  await prisma.videoScore.upsert({
+    where: { userId_videoId: { userId, videoId: v.videoId } },
+    create: {
+      userId,
+      videoId: v.videoId,
+      currentScore: current.score,
+      projectedScore: projected.score,
+      suggestionJson,
+      editedJson: JSON.stringify(edited),
+      savedAt: new Date(),
+    },
+    update: {
+      projectedScore: projected.score,
+      editedJson: JSON.stringify(edited),
+      savedAt: new Date(),
+    },
+  });
+  return {
+    videoId: v.videoId,
+    current,
+    suggestion: JSON.parse(suggestionJson) as Suggestion,
+    projected,
+    edited,
+  };
 }
