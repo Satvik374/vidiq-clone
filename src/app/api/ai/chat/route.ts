@@ -16,7 +16,11 @@ export async function POST(req: NextRequest) {
   const { message } = parsed.data;
 
   let threadId = parsed.data.threadId;
-  if (!threadId) {
+  if (threadId) {
+    // A thread id comes from the client, so it must belong to the signed-in user.
+    const owned = await prisma.chatThread.findFirst({ where: { id: threadId, userId: user.id }, select: { id: true } });
+    if (!owned) return NextResponse.json({ error: 'Thread not found' }, { status: 404 });
+  } else {
     const thread = await prisma.chatThread.create({ data: { userId: user.id, title: message.slice(0, 40) } });
     threadId = thread.id;
   }
