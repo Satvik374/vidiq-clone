@@ -63,7 +63,7 @@ Sign in at `http://localhost:3000` → "Sign in with Google" → consent → you
 
 ## The five tabs
 
-- **New Chat** — streaming AI chat with your channel context; threads persist.
+- **New Chat** — streaming AI chat with your channel context. Threads persist: the History column lists saved chats, reopens them with their messages, and deletes chats you no longer need.
 - **Feed** — Reels/Shorts-style vertical scroll of AI recommendations (better title,
   description, tags) with current → projected optimization score per video. Copy-only.
 - **Optimize** — pick a video for a deep dive: full rubric breakdown, current vs. AI-suggested

@@ -25,7 +25,7 @@ export function Sidebar({ user }: { user: U }) {
       </div>
 
       <nav className="space-y-1">
-        <SidebarLink href="/chat" label="New Chat" icon={<ChatIcon />} />
+        <SidebarLink href="/chat" label="New Chat" icon={<ChatIcon />} freshOnActive />
         <SidebarLink href="/feed" label="Feed" icon={<FeedIcon />} />
         <SidebarLink href="/optimize" label="Optimize" icon={<OptimizeIcon />} />
         <SidebarLink href="/research" label="Research" icon={<ResearchIcon />} />
