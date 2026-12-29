@@ -83,7 +83,11 @@ estimates are labeled as such.
 
 Security: the AI API key and YouTube tokens are used only in server routes; refresh tokens are
 AES-256-GCM encrypted at rest; the session cookie is httpOnly and HMAC-signed; inputs are
-validated with zod; YouTube access is **read-only** (no write-back to YouTube).
+validated with zod; YouTube access is **read-only** (no write-back to YouTube). Endpoints that
+spend the owner's AI budget or YouTube quota (chat, research, optimize — forced re-runs get a
+stricter bucket — feed, competitor add/suggest, uploads listing) are rate-limited per user with
+a sliding window (`src/lib/rateLimit.ts`) and answer `429` with `Retry-After` when exceeded, so
+one account or a leaked session cannot loop them and burn the key/quota.
 
 ## Scripts
 
@@ -98,6 +102,6 @@ npm run db:studio    # prisma studio (inspect the database)
 
 ## Tests
 
-`npm test` covers env validation, crypto round-trip, the score engine + projection, the AI
+`npm test` covers env validation, crypto round-trip, rate limiting, the score engine + projection, the AI
 client (JSON parsing/repair), YouTube parsers, session signing, OAuth URL building, the
 ScoreRing component, and the outlier helper.

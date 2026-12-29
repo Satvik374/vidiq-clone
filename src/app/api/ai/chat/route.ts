@@ -5,12 +5,15 @@ import { prisma } from '@/lib/db';
 import { aiChatStream, AiError, type ChatMsg } from '@/lib/ai/client';
 import { chatSystemPrompt } from '@/lib/ai/prompts';
 import { loadChannelContext } from '@/lib/youtube/context';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 const Body = z.object({ threadId: z.string().optional(), message: z.string().min(1).max(4000) });
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const limited = enforceRateLimit(user.id, 'aiChat');
+  if (limited) return limited;
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
   const { message } = parsed.data;

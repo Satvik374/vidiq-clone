@@ -3,10 +3,13 @@ import { getCurrentUser } from '@/lib/auth/currentUser';
 import { getAccessTokenForUser, NeedsReconnect } from '@/lib/auth/tokens';
 import { listMyUploads } from '@/lib/youtube/data';
 import { optimizeVideo } from '@/lib/optimize';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const limited = enforceRateLimit(user.id, 'feed');
+  if (limited) return limited;
   try {
     const token = await getAccessTokenForUser(user.id);
     const videos = await listMyUploads(token, 10);

@@ -5,6 +5,7 @@ import { getAccessTokenForUser, NeedsReconnect } from '@/lib/auth/tokens';
 import { getChannelByQuery, getChannelsByIds } from '@/lib/youtube/data';
 import { prisma } from '@/lib/db';
 import type { ChannelSummary } from '@/types/domain';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 const Body = z.object({
   handleOrUrl: z.string().min(1).optional(),
@@ -21,6 +22,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const limited = enforceRateLimit(user.id, 'competitorAdd');
+  if (limited) return limited;
   const p = Body.safeParse(await req.json());
   if (!p.success || (!p.data.handleOrUrl && !p.data.channelId)) {
     return NextResponse.json({ error: 'Enter a channel URL or @handle.' }, { status: 400 });

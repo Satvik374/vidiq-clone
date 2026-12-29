@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth/currentUser';
 import { aiJson } from '@/lib/ai/client';
 import { researchPrompt } from '@/lib/ai/prompts';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 const Body = z.object({ topic: z.string().min(2).max(120) });
 const ResearchSchema = z.object({
@@ -19,6 +20,8 @@ const ResearchSchema = z.object({
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const limited = enforceRateLimit(user.id, 'aiResearch');
+  if (limited) return limited;
   const p = Body.safeParse(await req.json());
   if (!p.success) return NextResponse.json({ error: 'Enter a topic (2–120 chars).' }, { status: 400 });
   try {
