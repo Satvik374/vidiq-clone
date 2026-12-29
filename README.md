@@ -70,7 +70,26 @@ Sign in at `http://localhost:3000` → "Sign in with Google" → consent → you
   metadata with Copy buttons, and Regenerate.
 - **Research** — enter a topic for AI keyword ideas (estimated interest/competition) and
   title ideas. Estimates are labeled as AI-derived.
-- **Competitors** — track channels by URL/@handle and view them.
+- **Competitors** — track channels by URL/@handle and view them. "Suggest" finds similar channels by
+taking your own uploads' top keywords, searching YouTube for them, and ranking the channels that recur
+in the results.
+
+Your own channel stats are the last 28 days of views and subscribers gained, from the YouTube
+Analytics API.
+
+## What is not built
+
+So nobody expects more than the code does today:
+
+- **No write actions on YouTube.** The OAuth scopes are read-only (`youtube.readonly`,
+  `yt-analytics.readonly`). The app cannot upload, edit, or schedule a video.
+- **No real search volume or competition data.** VidIQ gets those from private datasets. TubeBoost's
+  keyword numbers are AI-derived estimates, and the UI says so.
+- **No comments, revenue or audience analytics.** From Analytics only views and subscribers gained are
+  read.
+- **No password login, teams or sharing.** One Google account per session, and the SQLite file is local.
+- **No deploy config.** There is no `vercel.json` or Dockerfile. Run it locally, or add hosting yourself
+  and set the same variables there.
 
 ## How it works / honest metrics
 
